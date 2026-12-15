@@ -1,45 +1,49 @@
-
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
+const connectDB = require("./config/db");
 
+// Import routes
+const productRoutes = require("./routes/productRoutes");
+
+// Load environment variables
 dotenv.config();
 
+// Initialize Express
 const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Request Logger
+// Request logger
 app.use((req, res, next) => {
     console.log(`${req.method} ${req.url}`);
     next();
 });
 
-// Home Route
+// Home route
 app.get("/", (req, res) => {
     res.status(200).json({
         success: true,
         project: "E-Commerce Product & Order Management API",
-        message: "Server is running successfully!",
-        port: process.env.PORT || 3005
+        message: "Server is running successfully!"
     });
 });
 
-// Health Check
+// Health check route
 app.get("/health", (req, res) => {
     res.status(200).json({
         success: true,
         server: "Running",
-        database: "Connection Pending"
+        database: "Connected"
     });
 });
 
-// Product Routes
-app.use("/api/products", require("./routes/productRoutes"));
+// Product routes
+app.use("/api/products", productRoutes);
 
-// 404 Handler
+// 404 route
 app.use((req, res) => {
     res.status(404).json({
         success: false,
@@ -47,9 +51,9 @@ app.use((req, res) => {
     });
 });
 
-// Global Error Handler
+// Global error handler
 app.use((err, req, res, next) => {
-    console.error(err.message);
+    console.error("Error:", err.message);
 
     res.status(500).json({
         success: false,
@@ -57,14 +61,25 @@ app.use((err, req, res, next) => {
     });
 });
 
-// Start Server
+// Start server after database connection
 const PORT = process.env.PORT || 3005;
 
-app.listen(PORT, () => {
-    console.log("================================");
-    console.log(" E-COMMERCE BACKEND");
-    console.log("================================");
-    console.log(`Server: http://localhost:${PORT}`);
-    console.log("Database: Waiting for MongoDB Atlas");
-    console.log("================================");
-});
+const startServer = async () => {
+    try {
+        await connectDB();
+
+        app.listen(PORT, () => {
+            console.log("================================");
+            console.log("   E-COMMERCE BACKEND");
+            console.log("================================");
+            console.log(`Server: http://localhost:${PORT}`);
+            console.log("MongoDB: Connected Successfully");
+            console.log("================================");
+        });
+    } catch (error) {
+        console.error("Failed to start server:", error.message);
+        process.exit(1);
+    }
+};
+
+startServer();
